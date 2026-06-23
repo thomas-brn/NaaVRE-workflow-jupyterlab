@@ -85,10 +85,7 @@ function RunWorkflowDialogContent({
   const [hasDraftCells, setHasDraftCells] = useState<boolean>(false);
   const [submittedWorkflow, setSubmittedWorkflow] =
     useState<SubmitWorkflowResponse | null>(null);
-  // Generated once per dialog open; passed to Argo as run_id param and used to
-  // register the WorkflowRun in the visualisation service.
   const [runId] = useState<string>(() => crypto.randomUUID());
-  const [visRunUrl, setVisRunUrl] = useState<string | null>(null);
 
   const setParam = (name: string, value: IParamFormValue) => {
     setParams(prevState => ({ ...prevState, [name]: value }));
@@ -231,7 +228,7 @@ function RunWorkflowDialogContent({
         cron_schedule: cron
       }
     )
-      .then(async resp => {
+      .then(resp => {
         if (resp.status_code !== 200) {
           throw `${resp.status_code} ${resp.reason}`;
         }
@@ -240,43 +237,6 @@ function RunWorkflowDialogContent({
 
         if (!isCron) {
           runWorkflowNotification(data.run_url, settings);
-
-          // Register the run in the visualisation service so the PaaS portal
-          // can track it.  Skip gracefully if the service is not configured.
-          if (settings.visualisationServiceUrl && settings.virtualLab) {
-            const argoName = data.run_url.split('/').at(-1) ?? '';
-            const authHeaders = settings.visualisationServiceToken
-              ? { Authorization: `Bearer ${settings.visualisationServiceToken}` }
-              : {};
-            const visResp = await NaaVREExternalService(
-              'POST',
-              `${settings.visualisationServiceUrl}/runs/`,
-              authHeaders,
-              {
-                id: runId,
-                virtual_lab: settings.virtualLab,
-                workflow_ref: (chart as any).name ?? 'unknown',
-                run_url: data.run_url,
-                argo_name: argoName
-              }
-            );
-            if (
-              visResp.status_code === 200 ||
-              visResp.status_code === 201
-            ) {
-              const paasUrl = settings.paasUrl ?? '';
-              const vlab = settings.virtualLab;
-              setVisRunUrl(
-                `${paasUrl}/vl/${vlab}/runs/${runId}`
-              );
-            } else {
-              console.warn(
-                'Could not register run in visualisation service:',
-                visResp.status_code,
-                visResp.reason
-              );
-            }
-          }
         }
       })
       .catch(error => {
@@ -328,24 +288,7 @@ function RunWorkflowDialogContent({
                   </p>
                 </>
               ) : (
-                <>
-                  <p style={{ fontSize: 'large' }}>Workflow submitted!</p>
-                  {visRunUrl && (
-                    <p style={{ fontSize: 'medium' }}>
-                      <a
-                        style={{
-                          textDecoration: 'underline',
-                          color: 'var(--jp-content-link-color)'
-                        }}
-                        href={visRunUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        View results →
-                      </a>
-                    </p>
-                  )}
-                </>
+                <p style={{ fontSize: 'large' }}>Workflow submitted!</p>
               )}
             </div>
             <Stack
