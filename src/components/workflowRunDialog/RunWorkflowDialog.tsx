@@ -199,6 +199,19 @@ function RunWorkflowDialogContent({
       paramsPayload.push({ node_id: nodeId, name: 'run_id', value: runId });
     });
 
+    // Inject per-node FDO config (viz_kind, output_name, data_format) for fdo-writer nodes
+    Object.values(chart.nodes).forEach(node => {
+      if (node.type !== 'fdo-writer') return;
+      const fdo = node.properties.fdoConfig ?? {
+        vizKind: 'xy-plot',
+        outputName: 'output',
+        dataFormat: 'text/csv'
+      };
+      paramsPayload.push({ node_id: node.id, name: 'viz_kind', value: fdo.vizKind });
+      paramsPayload.push({ node_id: node.id, name: 'output_name', value: fdo.outputName });
+      paramsPayload.push({ node_id: node.id, name: 'data_format', value: fdo.dataFormat });
+    });
+
     Object.values(params).forEach(({ node_ids, name, value }) => {
       node_ids.forEach(nodeId => {
         if (value === null) {
