@@ -2,6 +2,9 @@
   "@naavre/workflow-jupyterlab:plugin": {
     "virtualLab": "test-virtual-lab-1",
     "workflowServiceUrl": "http://localhost:62438",
-    "catalogueServiceUrl": "http://localhost:8000"
+    "catalogueServiceUrl": "http://localhost:8000",
+    "visualisationServiceUrl": "http://localhost:8001/naavre-visualisation-service",
+    "visualisationServiceToken": "",
+    "paasUrl": "http://localhost:3000/vreapp"
   }
 }

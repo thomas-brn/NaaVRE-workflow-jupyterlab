@@ -85,6 +85,10 @@ function RunWorkflowDialogContent({
   const [hasDraftCells, setHasDraftCells] = useState<boolean>(false);
   const [submittedWorkflow, setSubmittedWorkflow] =
     useState<SubmitWorkflowResponse | null>(null);
+  // Generated once per dialog open; passed to Argo as run_id param and used to
+  // register the WorkflowRun in the visualisation service.
+  const [runId] = useState<string>(() => crypto.randomUUID());
+  const [visRunUrl, setVisRunUrl] = useState<string | null>(null);
 
   const setParam = (name: string, value: IParamFormValue) => {
     setParams(prevState => ({ ...prevState, [name]: value }));
@@ -105,6 +109,8 @@ function RunWorkflowDialogContent({
         hasDraftCells = true;
       }
       node.properties.cell.params.forEach((param: IParam) => {
+        // run_id is injected automatically; exclude from the user form
+        if (param.name === 'run_id') return;
         if (!(param.name in paramNodeIds)) {
           paramNodeIds[param.name] = [];
         }
@@ -183,30 +189,36 @@ function RunWorkflowDialogContent({
   ) => {
     const paramsPayload: Array<IParamValuePayload> = [];
     const secretsPayload: Array<ISecretValuePayload> = [];
-    Object.values(params).forEach(({ node_ids, name, value, ...rest }) => {
+
+    // Inject run_id into any node that declares it as a param
+    const runIdNodeIds: string[] = [];
+    Object.values(chart.nodes).forEach(node => {
+      const hasRunId = node.properties.cell.params.some(
+        (p: IParam) => p.name === 'run_id'
+      );
+      if (hasRunId) runIdNodeIds.push(node.id);
+    });
+    runIdNodeIds.forEach(nodeId => {
+      paramsPayload.push({ node_id: nodeId, name: 'run_id', value: runId });
+    });
+
+    Object.values(params).forEach(({ node_ids, name, value }) => {
       node_ids.forEach(nodeId => {
         if (value === null) {
           throw Error(`Cannot submit workflow with null param: ${name}`);
         }
-        paramsPayload.push({
-          node_id: nodeId,
-          name: name,
-          value: value
-        });
+        paramsPayload.push({ node_id: nodeId, name, value });
       });
     });
-    Object.values(secrets).forEach(({ node_ids, name, value, ...rest }) => {
+    Object.values(secrets).forEach(({ node_ids, name, value }) => {
       node_ids.forEach(nodeId => {
         if (value === null) {
           throw Error(`Cannot submit workflow with null secret: ${name}`);
         }
-        secretsPayload.push({
-          node_id: nodeId,
-          name: name,
-          value: value
-        });
+        secretsPayload.push({ node_id: nodeId, name, value });
       });
     });
+
     NaaVREExternalService(
       'POST',
       `${settings.workflowServiceUrl}/submit`,
@@ -219,14 +231,52 @@ function RunWorkflowDialogContent({
         cron_schedule: cron
       }
     )
-      .then(resp => {
+      .then(async resp => {
         if (resp.status_code !== 200) {
           throw `${resp.status_code} ${resp.reason}`;
         }
         const data: SubmitWorkflowResponse = JSON.parse(resp.content);
         setSubmittedWorkflow(data);
+
         if (!isCron) {
           runWorkflowNotification(data.run_url, settings);
+
+          // Register the run in the visualisation service so the PaaS portal
+          // can track it.  Skip gracefully if the service is not configured.
+          if (settings.visualisationServiceUrl && settings.virtualLab) {
+            const argoName = data.run_url.split('/').at(-1) ?? '';
+            const authHeaders = settings.visualisationServiceToken
+              ? { Authorization: `Bearer ${settings.visualisationServiceToken}` }
+              : {};
+            const visResp = await NaaVREExternalService(
+              'POST',
+              `${settings.visualisationServiceUrl}/runs/`,
+              authHeaders,
+              {
+                id: runId,
+                virtual_lab: settings.virtualLab,
+                workflow_ref: (chart as any).name ?? 'unknown',
+                run_url: data.run_url,
+                argo_name: argoName
+              }
+            );
+            if (
+              visResp.status_code === 200 ||
+              visResp.status_code === 201
+            ) {
+              const paasUrl = settings.paasUrl ?? '';
+              const vlab = settings.virtualLab;
+              setVisRunUrl(
+                `${paasUrl}/vl/${vlab}/runs/${runId}`
+              );
+            } else {
+              console.warn(
+                'Could not register run in visualisation service:',
+                visResp.status_code,
+                visResp.reason
+              );
+            }
+          }
         }
       })
       .catch(error => {
@@ -278,7 +328,24 @@ function RunWorkflowDialogContent({
                   </p>
                 </>
               ) : (
-                <p style={{ fontSize: 'large' }}>Workflow submitted!</p>
+                <>
+                  <p style={{ fontSize: 'large' }}>Workflow submitted!</p>
+                  {visRunUrl && (
+                    <p style={{ fontSize: 'medium' }}>
+                      <a
+                        style={{
+                          textDecoration: 'underline',
+                          color: 'var(--jp-content-link-color)'
+                        }}
+                        href={visRunUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        View results →
+                      </a>
+                    </p>
+                  )}
+                </>
               )}
             </div>
             <Stack
