@@ -24,6 +24,10 @@ import { ISettings } from './settings';
 import { ToolbarItems } from './toolbarItems';
 import { Commands, CommandIDs } from './commands';
 import { VizPanelWidget } from './components/vizPanel/VizPanelWidget';
+import {
+  PastRunsWidget,
+  PAST_RUNS_WIDGET_ID
+} from './components/vizPanel/PastRunsWidget';
 
 /**
  * The name of the factory that creates editor widgets.
@@ -97,11 +101,44 @@ const extension: JupyterFrontEndPlugin<void> = {
       }
     });
 
+    // Re-visualise a past run: browse the storage listing and reopen the viz
+    // panel on a chosen run_id without resubmitting the workflow.
+    app.commands.addCommand(CommandIDs.browsePastRuns, {
+      label: 'Browse past run results',
+      execute: () => {
+        const existing = Array.from(app.shell.widgets('main')).find(
+          (w: Widget) => w.id === PAST_RUNS_WIDGET_ID
+        );
+        if (existing) {
+          app.shell.activateById(existing.id);
+          return;
+        }
+
+        const browser = new PastRunsWidget(
+          app.serviceManager.contents,
+          (runId: string) => {
+            // Empty runUrl → VizPanel skips polling and reads the crate directly.
+            app.commands.execute(CommandIDs.openVizPanel, {
+              runId,
+              runUrl: ''
+            });
+          }
+        );
+        app.shell.add(browser, 'main');
+        app.shell.activateById(browser.id);
+      }
+    });
+
     if (launcher) {
       launcher.add({
         command: CommandIDs.createNew,
         category: 'VRE Components',
         rank: 0
+      });
+      launcher.add({
+        command: CommandIDs.browsePastRuns,
+        category: 'VRE Components',
+        rank: 1
       });
     }
 
