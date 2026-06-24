@@ -41,9 +41,7 @@ export class WorkflowWidgetFactory extends ABCWidgetFactory<
 /**
  * A Model factory to create new instances of WorkflowModel.
  */
-export class WorkflowModelFactory
-  implements DocumentRegistry.IModelFactory<WorkflowModel>
-{
+export class WorkflowModelFactory implements DocumentRegistry.IModelFactory<WorkflowModel> {
   /**
    * The name of the model.
    *

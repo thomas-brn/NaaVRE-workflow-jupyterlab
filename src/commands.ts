@@ -6,6 +6,7 @@ import { launcherIcon } from './icons';
 
 export namespace CommandIDs {
   export const createNew = 'create-vre-composer';
+  export const openVizPanel = 'naavre:open-viz-panel';
 }
 
 async function createNew(commands: CommandRegistry, cwd: any, FACTORY: string) {

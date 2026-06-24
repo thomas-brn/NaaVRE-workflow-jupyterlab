@@ -23,6 +23,7 @@ import { WorkflowWidget } from './widget';
 import { ISettings } from './settings';
 import { ToolbarItems } from './toolbarItems';
 import { Commands, CommandIDs } from './commands';
+import { VizPanelWidget } from './components/vizPanel/VizPanelWidget';
 
 /**
  * The name of the factory that creates editor widgets.
@@ -64,6 +65,38 @@ const extension: JupyterFrontEndPlugin<void> = {
     );
     Commands.addCommands(app.commands, browserFactory, FACTORY);
 
+    // Namespace for the tracker
+    const namespace = 'documents-naavrewf';
+    // Creating the tracker for the document
+    const tracker = new WidgetTracker<WorkflowWidget>({ namespace });
+
+    app.commands.addCommand(CommandIDs.openVizPanel, {
+      label: 'Open Viz Panel',
+      execute: (args: Record<string, unknown>) => {
+        const runId = String(args['runId'] ?? '');
+        const runUrl = String(args['runUrl'] ?? '');
+        const settings: ISettings =
+          tracker.currentWidget?.content.settings ?? {};
+
+        const existingPanel = Array.from(app.shell.widgets('main')).find(
+          (w: Widget) => w.id === `naavre-viz-panel-${runId}`
+        );
+        if (existingPanel) {
+          app.shell.activateById(existingPanel.id);
+          return;
+        }
+
+        const panel = new VizPanelWidget(
+          runId,
+          runUrl,
+          settings,
+          app.serviceManager.contents
+        );
+        app.shell.add(panel, 'main');
+        app.shell.activateById(panel.id);
+      }
+    });
+
     if (launcher) {
       launcher.add({
         command: CommandIDs.createNew,
@@ -91,7 +124,13 @@ const extension: JupyterFrontEndPlugin<void> = {
       toolbarRegistry.registerFactory<WorkflowWidget>(
         FACTORY,
         'runWorkflow',
-        widget => ToolbarItems.createRunButton(widget)
+        widget =>
+          ToolbarItems.createRunButton(
+            widget,
+            (runId: string, runUrl: string) => {
+              app.commands.execute(CommandIDs.openVizPanel, { runId, runUrl });
+            }
+          )
       );
       if (settingRegistry) {
         toolbarFactory = createToolbarFactory(
@@ -103,11 +142,6 @@ const extension: JupyterFrontEndPlugin<void> = {
         );
       }
     }
-
-    // Namespace for the tracker
-    const namespace = 'documents-naavrewf';
-    // Creating the tracker for the document
-    const tracker = new WidgetTracker<WorkflowWidget>({ namespace });
 
     // Handle state restoration.
     if (restorer) {

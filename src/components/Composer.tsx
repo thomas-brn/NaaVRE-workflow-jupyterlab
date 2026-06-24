@@ -46,6 +46,8 @@ export class Composer extends React.Component<IProps, IState> {
   state = DefaultState;
   static contextType = SettingsContext;
   declare context: React.ContextType<typeof SettingsContext>;
+  onWorkflowSubmitted: ((runId: string, runUrl: string) => void) | undefined =
+    undefined;
 
   constructor(props: IProps) {
     super(props);
@@ -132,6 +134,7 @@ export class Composer extends React.Component<IProps, IState> {
             open={this.state.runWorkflowDialogOpen}
             onClose={() => this.setRunWorkflowDialogOpen(false)}
             chart={this.state.chart}
+            onSubmitted={this.onWorkflowSubmitted}
           />
           <div
             style={{

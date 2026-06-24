@@ -53,17 +53,23 @@ declare type SubmitWorkflowResponse = {
 export function RunWorkflowDialog({
   open,
   onClose,
-  chart
+  chart,
+  onSubmitted
 }: {
   open: boolean;
   onClose: () => void;
   chart: IChart;
+  onSubmitted?: (runId: string, runUrl: string) => void;
 }) {
   return (
     <Dialog onClose={onClose} open={open}>
       <DialogTitle>Run Workflow</DialogTitle>
       <DialogContent>
-        <RunWorkflowDialogContent onClose={onClose} chart={chart} />
+        <RunWorkflowDialogContent
+          onClose={onClose}
+          chart={chart}
+          onSubmitted={onSubmitted}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -71,10 +77,12 @@ export function RunWorkflowDialog({
 
 function RunWorkflowDialogContent({
   onClose,
-  chart
+  chart,
+  onSubmitted
 }: {
   onClose: () => void;
   chart: IChart;
+  onSubmitted?: (runId: string, runUrl: string) => void;
 }) {
   const settings = useContext(SettingsContext);
   const [params, setParams] = useState<{ [name: string]: IParamFormValue }>({});
@@ -107,7 +115,9 @@ function RunWorkflowDialogContent({
       }
       node.properties.cell.params.forEach((param: IParam) => {
         // run_id is injected automatically; exclude from the user form
-        if (param.name === 'run_id') return;
+        if (param.name === 'run_id') {
+          return;
+        }
         if (!(param.name in paramNodeIds)) {
           paramNodeIds[param.name] = [];
         }
@@ -193,7 +203,9 @@ function RunWorkflowDialogContent({
       const hasRunId = node.properties.cell.params.some(
         (p: IParam) => p.name === 'run_id'
       );
-      if (hasRunId) runIdNodeIds.push(node.id);
+      if (hasRunId) {
+        runIdNodeIds.push(node.id);
+      }
     });
     runIdNodeIds.forEach(nodeId => {
       paramsPayload.push({ node_id: nodeId, name: 'run_id', value: runId });
@@ -201,15 +213,29 @@ function RunWorkflowDialogContent({
 
     // Inject per-node FDO config (viz_kind, output_name, data_format) for fdo-writer nodes
     Object.values(chart.nodes).forEach(node => {
-      if (node.type !== 'fdo-writer') return;
+      if (node.type !== 'fdo-writer') {
+        return;
+      }
       const fdo = node.properties.fdoConfig ?? {
         vizKind: 'xy-plot',
         outputName: 'output',
         dataFormat: 'text/csv'
       };
-      paramsPayload.push({ node_id: node.id, name: 'viz_kind', value: fdo.vizKind });
-      paramsPayload.push({ node_id: node.id, name: 'output_name', value: fdo.outputName });
-      paramsPayload.push({ node_id: node.id, name: 'data_format', value: fdo.dataFormat });
+      paramsPayload.push({
+        node_id: node.id,
+        name: 'viz_kind',
+        value: fdo.vizKind
+      });
+      paramsPayload.push({
+        node_id: node.id,
+        name: 'output_name',
+        value: fdo.outputName
+      });
+      paramsPayload.push({
+        node_id: node.id,
+        name: 'data_format',
+        value: fdo.dataFormat
+      });
     });
 
     Object.values(params).forEach(({ node_ids, name, value }) => {
@@ -250,6 +276,7 @@ function RunWorkflowDialogContent({
 
         if (!isCron) {
           runWorkflowNotification(data.run_url, settings);
+          onSubmitted?.(runId, data.run_url);
         }
       })
       .catch(error => {

@@ -42,7 +42,14 @@ export function FdoNodeEditor({
   }
 
   return (
-    <div style={{ padding: '15px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div
+      style={{
+        padding: '15px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '16px'
+      }}
+    >
       <FormControl fullWidth size="small">
         <InputLabel>Viz kind</InputLabel>
         <Select
@@ -51,7 +58,9 @@ export function FdoNodeEditor({
           onChange={e => update({ vizKind: e.target.value })}
         >
           {FDO_VIZ_KINDS.map(k => (
-            <MenuItem key={k} value={k}>{k}</MenuItem>
+            <MenuItem key={k} value={k}>
+              {k}
+            </MenuItem>
           ))}
         </Select>
       </FormControl>
