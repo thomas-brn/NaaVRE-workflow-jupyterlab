@@ -23,6 +23,7 @@ import { WorkflowWidget } from './widget';
 import { ISettings } from './settings';
 import { ToolbarItems } from './toolbarItems';
 import { Commands, CommandIDs } from './commands';
+import { pastRunsIcon } from './icons';
 import { VizPanelWidget } from './components/vizPanel/VizPanelWidget';
 import {
   PastRunsWidget,
@@ -105,6 +106,7 @@ const extension: JupyterFrontEndPlugin<void> = {
     // panel on a chosen run_id without resubmitting the workflow.
     app.commands.addCommand(CommandIDs.browsePastRuns, {
       label: 'Browse past run results',
+      icon: args => (args['isPalette'] ? undefined : pastRunsIcon),
       execute: () => {
         const existing = Array.from(app.shell.widgets('main')).find(
           (w: Widget) => w.id === PAST_RUNS_WIDGET_ID
