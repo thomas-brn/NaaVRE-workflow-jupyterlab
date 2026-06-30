@@ -12,6 +12,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { NaaVREExternalService } from '../../naavre-common/handler';
 import { ISettings } from '../../settings';
 import { theme } from '../../Theme';
+import { OutputRenderer } from './renderers/OutputRenderer';
 import { IRoCrateOutput, parseRoCrate } from './roCrateReader';
 import { cratePath as buildCratePath, outputPath } from './storage';
 
@@ -183,7 +184,12 @@ export function VizPanel({
         {panelState === 'rendered' && (
           <Stack spacing={2}>
             {outputs.map(output => (
-              <OutputCard key={output.id} output={output} runId={runId} />
+              <OutputCard
+                key={output.id}
+                output={output}
+                runId={runId}
+                contentsManager={contentsManager}
+              />
             ))}
           </Stack>
         )}
@@ -194,10 +200,12 @@ export function VizPanel({
 
 function OutputCard({
   output,
-  runId
+  runId,
+  contentsManager
 }: {
   output: IRoCrateOutput;
   runId: string;
+  contentsManager: Contents.IManager;
 }) {
   const filename = output.id.split('/').at(-1) ?? output.id;
   const relPath = outputPath(runId, output.id);
@@ -233,18 +241,12 @@ function OutputCard({
       >
         {relPath}
       </Typography>
-      <Box
-        sx={{
-          mt: 1,
-          p: 1,
-          background: 'rgba(0,0,0,0.04)',
-          borderRadius: 1,
-          textAlign: 'center'
-        }}
-      >
-        <Typography variant="body2" color="text.secondary">
-          Renderer for &ldquo;{output.vizKind}&rdquo; coming in Phase 4
-        </Typography>
+      <Box sx={{ mt: 1 }}>
+        <OutputRenderer
+          output={output}
+          runId={runId}
+          contentsManager={contentsManager}
+        />
       </Box>
     </Box>
   );

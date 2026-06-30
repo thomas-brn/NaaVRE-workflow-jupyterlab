@@ -11,9 +11,21 @@ describe('listPastRuns', () => {
     const get = jest.fn().mockResolvedValue({
       type: 'directory',
       content: [
-        { name: 'run-a', type: 'directory', last_modified: '2026-06-01T10:00:00Z' },
-        { name: 'run-c', type: 'directory', last_modified: '2026-06-03T10:00:00Z' },
-        { name: 'run-b', type: 'directory', last_modified: '2026-06-02T10:00:00Z' }
+        {
+          name: 'run-a',
+          type: 'directory',
+          last_modified: '2026-06-01T10:00:00Z'
+        },
+        {
+          name: 'run-c',
+          type: 'directory',
+          last_modified: '2026-06-03T10:00:00Z'
+        },
+        {
+          name: 'run-b',
+          type: 'directory',
+          last_modified: '2026-06-02T10:00:00Z'
+        }
       ]
     });
 
@@ -26,8 +38,16 @@ describe('listPastRuns', () => {
     const get = jest.fn().mockResolvedValue({
       type: 'directory',
       content: [
-        { name: 'run-a', type: 'directory', last_modified: '2026-06-01T10:00:00Z' },
-        { name: 'stray.txt', type: 'file', last_modified: '2026-06-02T10:00:00Z' }
+        {
+          name: 'run-a',
+          type: 'directory',
+          last_modified: '2026-06-01T10:00:00Z'
+        },
+        {
+          name: 'stray.txt',
+          type: 'file',
+          last_modified: '2026-06-02T10:00:00Z'
+        }
       ]
     });
 
@@ -46,7 +66,9 @@ describe('listPastRuns', () => {
   });
 
   it('returns an empty array when the listing has no content', async () => {
-    const get = jest.fn().mockResolvedValue({ type: 'directory', content: null });
+    const get = jest
+      .fn()
+      .mockResolvedValue({ type: 'directory', content: null });
 
     const runs = await listPastRuns(mockContents(get));
 
