@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="26" failures="0" errors="0" time="122.945">
+  <testsuite name="specialCells — fdo-writer" errors="0" failures="0" skipped="0" timestamp="2026-07-11T18:03:00" time="105.694" tests="6">
+    <testcase classname="specialCells — fdo-writer is defined" name="specialCells — fdo-writer is defined" time="0.042">
+    </testcase>
+    <testcase classname="specialCells — fdo-writer has type fdo-writer" name="specialCells — fdo-writer has type fdo-writer" time="0.004">
+    </testcase>
+    <testcase classname="specialCells — fdo-writer has a single fdo_input port" name="specialCells — fdo-writer has a single fdo_input port" time="0.005">
+    </testcase>
+    <testcase classname="specialCells — fdo-writer has no outputs" name="specialCells — fdo-writer has no outputs" time="0.005">
+    </testcase>
+    <testcase classname="specialCells — fdo-writer declares run_id as a param" name="specialCells — fdo-writer declares run_id as a param" time="0.006">
+    </testcase>
+    <testcase classname="FDO_VIZ_KINDS contains the predefined renderer kinds" name="FDO_VIZ_KINDS contains the predefined renderer kinds" time="0.01">
+    </testcase>
+  </testsuite>
+  <testsuite name="parseCsv" errors="0" failures="0" skipped="0" timestamp="2026-07-11T18:03:00" time="107.406" tests="20">
+    <testcase classname="parseCsv parses a simple table" name="parseCsv parses a simple table" time="0.081">
+    </testcase>
+    <testcase classname="parseCsv handles quoted fields with commas and quotes" name="parseCsv handles quoted fields with commas and quotes" time="0.005">
+    </testcase>
+    <testcase classname="parseCsv handles a quoted field containing a newline" name="parseCsv handles a quoted field containing a newline" time="0.004">
+    </testcase>
+    <testcase classname="parseCsv tolerates a missing trailing newline and CRLF" name="parseCsv tolerates a missing trailing newline and CRLF" time="0.007">
+    </testcase>
+    <testcase classname="parseCsv returns empty for empty input" name="parseCsv returns empty for empty input" time="0.007">
+    </testcase>
+    <testcase classname="toNumber parses finite numbers" name="toNumber parses finite numbers" time="0.006">
+    </testcase>
+    <testcase classname="toNumber rejects blanks and non-numbers" name="toNumber rejects blanks and non-numbers" time="0.008">
+    </testcase>
+    <testcase classname="columnIndex matches exactly, then case-insensitively" name="columnIndex matches exactly, then case-insensitively" time="0.008">
+    </testcase>
+    <testcase classname="geo.toFeatures flattens a FeatureCollection" name="geo.toFeatures flattens a FeatureCollection" time="0.006">
+    </testcase>
+    <testcase classname="geo.toFeatures wraps a single Feature and a bare geometry" name="geo.toFeatures wraps a single Feature and a bare geometry" time="0.005">
+    </testcase>
+    <testcase classname="geo.toFeatures returns empty for junk" name="geo.toFeatures returns empty for junk" time="0.004">
+    </testcase>
+    <testcase classname="geo.boundsOf computes the bounding box across geometry types" name="geo.boundsOf computes the bounding box across geometry types" time="0.006">
+    </testcase>
+    <testcase classname="geo.boundsOf returns null when there are no positions" name="geo.boundsOf returns null when there are no positions" time="0.003">
+    </testcase>
+    <testcase classname="geo.isLonLatBounds accepts WGS84 lon/lat degree ranges" name="geo.isLonLatBounds accepts WGS84 lon/lat degree ranges" time="0.004">
+    </testcase>
+    <testcase classname="geo.isLonLatBounds rejects projected coordinates in metres (e.g. EPSG:28992)" name="geo.isLonLatBounds rejects projected coordinates in metres (e.g. EPSG:28992)" time="0.003">
+    </testcase>
+    <testcase classname="mime.imageMime prefers a declared MIME type" name="mime.imageMime prefers a declared MIME type" time="0.003">
+    </testcase>
+    <testcase classname="mime.imageMime falls back to the file extension" name="mime.imageMime falls back to the file extension" time="0.005">
+    </testcase>
+    <testcase classname="mime.imageMime returns octet-stream for unknown extensions" name="mime.imageMime returns octet-stream for unknown extensions" time="0.002">
+    </testcase>
+    <testcase classname="mime.isRenderableImageMime accepts browser-displayable images and PDF" name="mime.isRenderableImageMime accepts browser-displayable images and PDF" time="0.004">
+    </testcase>
+    <testcase classname="mime.isRenderableImageMime rejects TIFF and non-images" name="mime.isRenderableImageMime rejects TIFF and non-images" time="0.003">
+    </testcase>
+  </testsuite>
+</testsuites>

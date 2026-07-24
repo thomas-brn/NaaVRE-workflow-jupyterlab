@@ -5,6 +5,9 @@ import DatasetIcon from '@mui/icons-material/Dataset';
 import { SxProps } from '@mui/material/styles';
 import { INodeInnerDefaultProps } from '@mrblenny/react-flow-chart';
 
+// Icon shown on the composer canvas node for each special-cell type (see
+// utils/specialCells.ts). fdo-writer uses a "dataset" icon to visually
+// distinguish it from splitter/merger.
 function SpecialCellIcon({ nodeType, sx }: { nodeType: string; sx: SxProps }) {
   switch (nodeType) {
     case 'splitter':

@@ -27,8 +27,10 @@ describe('specialCells — fdo-writer', () => {
 });
 
 describe('FDO_VIZ_KINDS', () => {
-  it('is non-empty and contains xy-plot', () => {
+  it('contains the predefined renderer kinds', () => {
     expect(FDO_VIZ_KINDS.length).toBeGreaterThan(0);
-    expect(FDO_VIZ_KINDS).toContain('xy-plot');
+    for (const kind of ['xy-plot', 'map', 'table', 'image', 'html']) {
+      expect(FDO_VIZ_KINDS).toContain(kind);
+    }
   });
 });

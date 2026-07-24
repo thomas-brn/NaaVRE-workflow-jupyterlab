@@ -16,16 +16,29 @@ import { OutputRenderer } from './renderers/OutputRenderer';
 import { IRoCrateOutput, parseRoCrate } from './roCrateReader';
 import { cratePath as buildCratePath, outputPath } from './storage';
 
+// waiting  = polling the Argo run, not finished yet
+// loading  = run finished, fetching/parsing the RO-Crate manifest
+// rendered = RO-Crate parsed, at least one output to display
+// failed   = polling or RO-Crate read errored out
+// empty    = run succeeded but produced no FDO outputs
 type PanelState = 'waiting' | 'loading' | 'rendered' | 'failed' | 'empty';
 
 export interface IVizPanelProps {
   runId: string;
+  // Argo workflow status URL to poll. Empty when the crate was seeded
+  // out-of-band (e.g. local dev/testing) and there is nothing to poll.
   runUrl: string;
   settings: ISettings;
   contentsManager: Contents.IManager;
   pollIntervalMs?: number;
 }
 
+/**
+ * Panel shown in a JupyterLab tab for a single workflow run. It polls the
+ * run's Argo status until completion, then reads the RO-Crate manifest the
+ * run wrote to the user's cloud storage and renders each declared output
+ * with the renderer matching its vizKind (see OutputRenderer).
+ */
 export function VizPanel({
   runId,
   runUrl,
@@ -42,8 +55,12 @@ export function VizPanel({
   const cratePath = buildCratePath(runId);
 
   useEffect(() => {
+    // Guards against setting state after the effect was cleaned up (panel
+    // closed, or runId/runUrl changed) while an async load/poll was in flight.
     cancelledRef.current = false;
 
+    // Fetches ro-crate-metadata.json from the run's directory in the mounted
+    // storage and turns it into the flat output list the UI renders.
     async function loadCrate() {
       if (cancelledRef.current) {
         return;
@@ -76,6 +93,9 @@ export function VizPanel({
       };
     }
 
+    // Repeatedly asks the workflow-service for this run's Argo status until
+    // it reaches a terminal phase. On success, hands off to loadCrate() to
+    // read the RO-Crate the run produced; on failure/error, surfaces it.
     async function poll() {
       // eslint-disable-next-line no-constant-condition
       while (true) {
@@ -98,6 +118,8 @@ export function VizPanel({
           return;
         }
 
+        // 404 can happen right after submission before Argo has registered
+        // the workflow; treat it like "still pending" rather than an error.
         if (resp.status_code !== 200 && resp.status_code !== 404) {
           setErrorMsg(`Workflow status error ${resp.status_code}`);
           setPanelState('failed');
@@ -198,6 +220,8 @@ export function VizPanel({
   );
 }
 
+// Card wrapping a single RO-Crate output: filename/kind/format header, its
+// storage path, and the actual rendered content (delegated to OutputRenderer).
 function OutputCard({
   output,
   runId,

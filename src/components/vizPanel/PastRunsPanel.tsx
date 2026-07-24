@@ -18,9 +18,17 @@ type ListState = 'loading' | 'listed' | 'empty' | 'failed';
 
 export interface IPastRunsPanelProps {
   contentsManager: Contents.IManager;
+  // Called when the user clicks "Open" on a row; the caller (index.ts) opens
+  // (or focuses) a VizPanelWidget for that runId with an empty runUrl, since
+  // the run already finished and there is nothing left to poll.
   onOpenRun: (runId: string) => void;
 }
 
+/**
+ * Standalone browser listing every past run that has an RO-Crate in the
+ * user's storage (see pastRuns.ts), so results can be reopened after the
+ * VizPanel tab that was showing them live has been closed.
+ */
 export function PastRunsPanel({
   contentsManager,
   onOpenRun
@@ -101,6 +109,8 @@ export function PastRunsPanel({
   );
 }
 
+// Single row: run id (its directory name under .naavre-runs/) plus a
+// human-readable timestamp, and a button to open the VizPanel for it.
 function PastRunRow({ run, onOpen }: { run: IPastRun; onOpen: () => void }) {
   let when = run.lastModified;
   try {

@@ -6,6 +6,8 @@ import CircularProgress from '@mui/material/CircularProgress';
 
 import { IRoCrateOutput } from '../roCrateReader';
 import { outputPath } from '../storage';
+import { HtmlRenderer } from './HtmlRenderer';
+import { ImageRenderer } from './ImageRenderer';
 import { MapRenderer } from './MapRenderer';
 import { TableRenderer } from './TableRenderer';
 import { XyPlotRenderer } from './XyPlotRenderer';
@@ -13,10 +15,11 @@ import { XyPlotRenderer } from './XyPlotRenderer';
 type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; text: string };
+  | { status: 'ready'; content: string };
 
 // Fetches a declared output file via the Contents API and dispatches to the
-// renderer matching its `naavre:vizKind`.
+// renderer matching its `naavre:vizKind`. Binary outputs (images) are
+// fetched as base64, everything else as text.
 export function OutputRenderer({
   output,
   runId,
@@ -28,21 +31,24 @@ export function OutputRenderer({
 }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const path = outputPath(runId, output.id);
+  // Contents API needs 'base64' for binary files or it corrupts them trying
+  // to decode as UTF-8; every other renderer expects plain text (csv/json/html).
+  const format = output.vizKind === 'image' ? 'base64' : 'text';
 
   useEffect(() => {
     let cancelled = false;
     setState({ status: 'loading' });
     contentsManager
-      .get(path, { content: true, format: 'text', type: 'file' })
+      .get(path, { content: true, format, type: 'file' })
       .then(file => {
         if (cancelled) {
           return;
         }
-        const text =
+        const content =
           typeof file.content === 'string'
             ? file.content
             : JSON.stringify(file.content);
-        setState({ status: 'ready', text });
+        setState({ status: 'ready', content });
       })
       .catch(e => {
         if (!cancelled) {
@@ -52,7 +58,7 @@ export function OutputRenderer({
     return () => {
       cancelled = true;
     };
-  }, [path]);
+  }, [path, format]);
 
   if (state.status === 'loading') {
     return (
@@ -67,18 +73,31 @@ export function OutputRenderer({
     );
   }
 
+  const name = output.id.split('/').pop() ?? output.id;
+  // Dispatch on vizKind (set by the fdo-writer block, see roCrateReader.ts).
+  // 'custom' or any unrecognized kind falls through to the info message.
   switch (output.vizKind) {
     case 'xy-plot':
-      return <XyPlotRenderer text={state.text} config={output.vizConfig} />;
+      return <XyPlotRenderer text={state.content} config={output.vizConfig} />;
     case 'map':
-      return <MapRenderer text={state.text} />;
+      return <MapRenderer text={state.content} />;
     case 'table':
       return (
         <TableRenderer
-          text={state.text}
+          text={state.content}
           encodingFormat={output.encodingFormat}
         />
       );
+    case 'image':
+      return (
+        <ImageRenderer
+          base64={state.content}
+          name={name}
+          encodingFormat={output.encodingFormat}
+        />
+      );
+    case 'html':
+      return <HtmlRenderer text={state.content} name={name} />;
     default:
       return (
         <Alert severity="info">

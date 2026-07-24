@@ -75,14 +75,21 @@ const extension: JupyterFrontEndPlugin<void> = {
     // Creating the tracker for the document
     const tracker = new WidgetTracker<WorkflowWidget>({ namespace });
 
+    // Opens a run's results as a JupyterLab main-area tab. Called with a
+    // fresh runUrl right after workflow submission (Run button, via
+    // toolbarItems.tsx), or with an empty runUrl when reopening a finished
+    // run from the past-runs browser below.
     app.commands.addCommand(CommandIDs.openVizPanel, {
       label: 'Open Viz Panel',
       execute: (args: Record<string, unknown>) => {
         const runId = String(args['runId'] ?? '');
         const runUrl = String(args['runUrl'] ?? '');
+        // Reuses the currently-open composer's settings (workflow-service
+        // URL, virtual lab) since the command itself carries no settings.
         const settings: ISettings =
           tracker.currentWidget?.content.settings ?? {};
 
+        // Avoid duplicate tabs: VizPanelWidget ids are derived from runId.
         const existingPanel = Array.from(app.shell.widgets('main')).find(
           (w: Widget) => w.id === `naavre-viz-panel-${runId}`
         );
@@ -137,6 +144,7 @@ const extension: JupyterFrontEndPlugin<void> = {
         category: 'VRE Components',
         rank: 0
       });
+      // Launcher entry to reopen the past-runs browser (see PastRunsPanel).
       launcher.add({
         command: CommandIDs.browsePastRuns,
         category: 'VRE Components',

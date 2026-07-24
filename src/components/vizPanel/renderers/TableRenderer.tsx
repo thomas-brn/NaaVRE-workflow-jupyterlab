@@ -16,6 +16,10 @@ import { ITable, parseCsv, toNumber } from './csv';
 // Tabular renderer: sortable columns + a free-text filter across all cells.
 // Accepts CSV (text/csv) or JSON (an array of objects).
 
+// Flattens a JSON array-of-objects into the same {columns, rows} shape
+// parseCsv() produces, so both formats can share one table UI. The column
+// set is the union of keys seen across all rows (preserves first-seen order),
+// since not every object necessarily has every key.
 function jsonToTable(json: unknown): ITable | null {
   if (!Array.isArray(json) || json.length === 0) {
     return null;
@@ -42,6 +46,9 @@ function jsonToTable(json: unknown): ITable | null {
   return { columns, rows };
 }
 
+// Picks JSON vs CSV parsing based on the declared encodingFormat, falling
+// back to sniffing a leading '[' if the format string doesn't say. Any JSON
+// parse failure silently falls through to treating the text as CSV.
 function buildTable(text: string, encodingFormat?: string): ITable | null {
   const isJson =
     encodingFormat?.includes('json') || text.trimStart().startsWith('[');
@@ -90,6 +97,8 @@ export function TableRenderer({
         const bv = b[orderBy] ?? '';
         const an = toNumber(av);
         const bn = toNumber(bv);
+        // Numeric compare when both cells parse as numbers (so "2" < "10"),
+        // otherwise fall back to lexicographic string compare.
         let cmp: number;
         if (an !== null && bn !== null) {
           cmp = an - bn;

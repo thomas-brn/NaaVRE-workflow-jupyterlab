@@ -46,6 +46,11 @@ export class Composer extends React.Component<IProps, IState> {
   state = DefaultState;
   static contextType = SettingsContext;
   declare context: React.ContextType<typeof SettingsContext>;
+  // Plain instance property rather than a prop: the "Run" toolbar button
+  // lives outside the composer's React tree (registered via
+  // toolbarItems.tsx) and reaches into this via composerRef, so it sets this
+  // callback directly before opening the run dialog. Passed through to
+  // RunWorkflowDialog below, which invokes it once the run is submitted.
   onWorkflowSubmitted: ((runId: string, runUrl: string) => void) | undefined =
     undefined;
 

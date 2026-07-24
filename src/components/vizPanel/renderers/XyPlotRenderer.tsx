@@ -33,6 +33,10 @@ interface IPlotModel {
   series: ISeries[];
 }
 
+// Turns the parsed CSV table into one or more (x, y) point series, honoring
+// the optional vizConfig from the RO-Crate (`x`: column name, `y`: column
+// name or list of names). Falls back to "first column is x, every other
+// numeric column is its own y series" when no config is given.
 function buildModel(
   table: ITable,
   config?: Record<string, unknown>
@@ -57,6 +61,8 @@ function buildModel(
     yNames = table.columns.filter((_, i) => i !== xIdx);
   }
 
+  // If the x column isn't numeric (e.g. category labels), plot points evenly
+  // spaced by row order instead of failing outright.
   const xIsNumeric = table.rows.every(r => toNumber(r[xIdx] ?? '') !== null);
 
   const series: ISeries[] = [];
@@ -88,6 +94,8 @@ function buildModel(
   return { xLabel: xName, series };
 }
 
+// Picks "nice" round-number axis tick values (1/2/5 * power of 10 steps)
+// spanning [min, max], the classic D3-style tick algorithm.
 function niceTicks(min: number, max: number, count = 5): number[] {
   if (min === max) {
     return [min];
@@ -128,15 +136,19 @@ export function XyPlotRenderer({
     return <Alert severity="warning">{model.error}</Alert>;
   }
 
+  // Domain is recomputed from only the *visible* (non-toggled-off) series,
+  // so hiding a series rescales the axes to fit what's left.
   const visible = model.series.filter(s => !hidden.has(s.name));
   const allPts = visible.flatMap(s => s.points);
   const xs = allPts.map(p => p.x);
   const ys = allPts.map(p => p.y);
   const xMin = xs.length ? Math.min(...xs) : 0;
   const xMax = xs.length ? Math.max(...xs) : 1;
-  const yMin = Math.min(0, ...(ys.length ? ys : [0]));
+  const yMin = Math.min(0, ...(ys.length ? ys : [0])); // always include 0 on the y axis
   const yMax = ys.length ? Math.max(...ys) : 1;
 
+  // sx/sy: scale a data value to an SVG pixel coordinate within the plot
+  // area (W×H minus margins M). y is flipped since SVG's origin is top-left.
   const sx = (x: number) =>
     xMax === xMin
       ? M.left + (W - M.left - M.right) / 2

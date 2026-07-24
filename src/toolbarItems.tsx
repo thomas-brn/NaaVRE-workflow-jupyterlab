@@ -44,6 +44,10 @@ export namespace ToolbarItems {
       tooltip: 'Run the workflow',
       icon: runIcon,
       onClick: () => {
+        // Composer.onWorkflowSubmitted is a plain property (not a prop),
+        // since the toolbar button is created outside the React tree; wiring
+        // it here just before opening the dialog reaches the callback set up
+        // in index.ts, which opens the VizPanel once the run is submitted.
         const composer = widget.content.composerRef.current;
         if (composer) {
           composer.onWorkflowSubmitted = onWorkflowSubmitted;

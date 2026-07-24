@@ -32,10 +32,10 @@ export async function listPastRuns(
   }
 
   return content
-    .filter((m: Contents.IModel) => m.type === 'directory')
+    .filter((m: Contents.IModel) => m.type === 'directory') // one subdir per run, named by runId
     .map((m: Contents.IModel) => ({
       runId: m.name,
       lastModified: m.last_modified
     }))
-    .sort((a, b) => b.lastModified.localeCompare(a.lastModified));
+    .sort((a, b) => b.lastModified.localeCompare(a.lastModified)); // most recent first
 }

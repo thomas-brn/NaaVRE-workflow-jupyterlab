@@ -33,6 +33,8 @@ function NodeEditor({
       <CellInfoHeader onClose={onClose}>
         {node.properties.cell.title}
       </CellInfoHeader>
+      {/* fdo-writer nodes get a settings form (vizKind/output name/format)
+          instead of the regular read-only catalogue cell info panel. */}
       {node.type === 'fdo-writer' ? (
         <FdoNodeEditor node={node} chart={chart} setChart={setChart} />
       ) : (
@@ -85,6 +87,8 @@ export function ChartElementEditor({
         />
       )}
       {chart.selected.type === 'node' && (
+        // chart/setChart are threaded through so FdoNodeEditor (below) can
+        // write its config back onto the selected node.
         <NodeEditor
           node={chart.nodes[chart.selected.id as string]}
           chart={chart}

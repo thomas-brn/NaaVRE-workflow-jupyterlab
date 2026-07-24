@@ -14,6 +14,15 @@ const DEFAULT_CONFIG: IFdoConfig = {
   dataFormat: 'text/csv'
 };
 
+/**
+ * Side-panel form shown when an "FDO Writer" special cell (see
+ * utils/specialCells.ts) is selected in the workflow composer. Lets the user
+ * pick how the cell's output should be visualized (vizKind), what file name
+ * it's written under and its MIME type. The chosen values end up baked into
+ * the Argo template as `naavre:vizKind`/`naavre:vizConfig` on the RO-Crate
+ * entry (see NaaVRE-workflow-service app/templates/fdo_writer_logic.j2),
+ * which is what OutputRenderer later reads to pick a renderer.
+ */
 export function FdoNodeEditor({
   node,
   chart,
@@ -23,8 +32,12 @@ export function FdoNodeEditor({
   chart: IChart;
   setChart: (chart: IChart) => void;
 }) {
+  // Config is stored on the react-flow-chart node itself so it round-trips
+  // with the rest of the workflow graph (export/import, save/load).
   const config: IFdoConfig = node.properties.fdoConfig ?? DEFAULT_CONFIG;
 
+  // Merges a partial config change into the node and pushes a new chart
+  // object up, following react-flow-chart's immutable-state convention.
   function update(patch: Partial<IFdoConfig>) {
     setChart({
       ...chart,
@@ -76,7 +89,7 @@ export function FdoNodeEditor({
         label="Data format (MIME type)"
         value={config.dataFormat}
         onChange={e => update({ dataFormat: e.target.value })}
-        helperText="e.g. text/csv, application/geo+json"
+        helperText="e.g. text/csv, application/geo+json, image/png, text/html"
       />
     </div>
   );

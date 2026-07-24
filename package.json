@@ -76,6 +76,7 @@
         "color-hash": "^2.0.2",
         "dayjs": "^1.11.13",
         "js-sha1": "^0.7.0",
+        "leaflet": "^1.9.4",
         "lodash": "^4.17.21",
         "sort-keys-recursive": "^2.1.10",
         "styled-components": "^6.1.13"
@@ -88,6 +89,7 @@
         "@storybook/react-webpack5": "^9.1.7",
         "@types/jest": "^29.2.0",
         "@types/json-schema": "^7.0.11",
+        "@types/leaflet": "^1.9.21",
         "@types/react": "^18.0.26",
         "@types/react-addons-linked-state-mixin": "^0.14.22",
         "@types/react-dom": "^19.1.9",

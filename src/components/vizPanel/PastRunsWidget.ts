@@ -4,8 +4,13 @@ import { Contents } from '@jupyterlab/services';
 
 import { IPastRunsPanelProps, PastRunsPanel } from './PastRunsPanel';
 
+// Fixed id (unlike VizPanelWidget, there's only ever one instance) so
+// activating the command can find and re-focus the existing tab instead of
+// creating a duplicate.
 export const PAST_RUNS_WIDGET_ID = 'naavre-past-runs';
 
+// Lumino/JupyterLab wrapper around PastRunsPanel, same pattern as
+// VizPanelWidget for VizPanel.
 export class PastRunsWidget extends ReactWidget {
   private readonly props: IPastRunsPanelProps;
 

@@ -5,6 +5,13 @@ import { Contents } from '@jupyterlab/services';
 import { ISettings } from '../../settings';
 import { IVizPanelProps, VizPanel } from './VizPanel';
 
+/**
+ * Thin JupyterLab main-area widget wrapping the VizPanel React component.
+ * JupyterLab's shell works with Lumino widgets, not React elements directly,
+ * so this bridges the two (ReactWidget re-renders on each `render()` call).
+ * One instance is created per run, identified by a per-run widget id so the
+ * same run can't be opened twice as separate tabs.
+ */
 export class VizPanelWidget extends ReactWidget {
   private readonly props: IVizPanelProps;
 

@@ -3,7 +3,15 @@ import {
   parseCsv,
   toNumber
 } from '../components/vizPanel/renderers/csv';
-import { boundsOf, toFeatures } from '../components/vizPanel/renderers/geo';
+import {
+  boundsOf,
+  isLonLatBounds,
+  toFeatures
+} from '../components/vizPanel/renderers/geo';
+import {
+  imageMime,
+  isRenderableImageMime
+} from '../components/vizPanel/renderers/mime';
 
 describe('parseCsv', () => {
   it('parses a simple table', () => {
@@ -116,5 +124,51 @@ describe('geo.boundsOf', () => {
 
   it('returns null when there are no positions', () => {
     expect(boundsOf([])).toBeNull();
+  });
+});
+
+describe('geo.isLonLatBounds', () => {
+  it('accepts WGS84 lon/lat degree ranges', () => {
+    expect(isLonLatBounds({ minX: -180, minY: -90, maxX: 180, maxY: 90 })).toBe(
+      true
+    );
+    expect(
+      isLonLatBounds({ minX: 4.7, minY: 52.2, maxX: 5.1, maxY: 52.5 })
+    ).toBe(true);
+  });
+
+  it('rejects projected coordinates in metres (e.g. EPSG:28992)', () => {
+    expect(
+      isLonLatBounds({ minX: 13565, minY: 306846, maxX: 278026, maxY: 619352 })
+    ).toBe(false);
+  });
+});
+
+describe('mime.imageMime', () => {
+  it('prefers a declared MIME type', () => {
+    expect(imageMime('figure.png', 'image/webp')).toBe('image/webp');
+  });
+
+  it('falls back to the file extension', () => {
+    expect(imageMime('figure.png')).toBe('image/png');
+    expect(imageMime('map.PDF', '')).toBe('application/pdf');
+    expect(imageMime('photo.jpg', 'png')).toBe('image/jpeg');
+  });
+
+  it('returns octet-stream for unknown extensions', () => {
+    expect(imageMime('data.bin')).toBe('application/octet-stream');
+  });
+});
+
+describe('mime.isRenderableImageMime', () => {
+  it('accepts browser-displayable images and PDF', () => {
+    expect(isRenderableImageMime('image/png')).toBe(true);
+    expect(isRenderableImageMime('image/svg+xml')).toBe(true);
+    expect(isRenderableImageMime('application/pdf')).toBe(true);
+  });
+
+  it('rejects TIFF and non-images', () => {
+    expect(isRenderableImageMime('image/tiff')).toBe(false);
+    expect(isRenderableImageMime('text/csv')).toBe(false);
   });
 });

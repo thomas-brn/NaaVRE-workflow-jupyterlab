@@ -59,6 +59,9 @@ export function RunWorkflowDialog({
   open: boolean;
   onClose: () => void;
   chart: IChart;
+  // Called once the workflow has actually been submitted (not for cron
+  // schedules — see isCron below) with the run's id and its Argo status URL,
+  // so the toolbar can open a VizPanel for it (see toolbarItems.tsx/index.ts).
   onSubmitted?: (runId: string, runUrl: string) => void;
 }) {
   return (
@@ -93,6 +96,10 @@ function RunWorkflowDialogContent({
   const [hasDraftCells, setHasDraftCells] = useState<boolean>(false);
   const [submittedWorkflow, setSubmittedWorkflow] =
     useState<SubmitWorkflowResponse | null>(null);
+  // Generated client-side (not returned by the workflow-service) so the FDO
+  // writer step(s) know, at submission time, under which
+  // `.naavre-runs/{run_id}/` directory to write their RO-Crate output.
+  // Stable for the lifetime of this dialog instance (lazy initializer).
   const [runId] = useState<string>(() => crypto.randomUUID());
 
   const setParam = (name: string, value: IParamFormValue) => {
@@ -197,7 +204,11 @@ function RunWorkflowDialogContent({
     const paramsPayload: Array<IParamValuePayload> = [];
     const secretsPayload: Array<ISecretValuePayload> = [];
 
-    // Inject run_id into any node that declares it as a param
+    // Any cell declaring a `run_id` param (currently: fdo-writer, see
+    // utils/specialCells.ts) gets the client-generated runId injected
+    // automatically — it's excluded from the user-facing param form above
+    // (see the `param.name === 'run_id'` skip in the effect) precisely so
+    // this happens transparently.
     const runIdNodeIds: string[] = [];
     Object.values(chart.nodes).forEach(node => {
       const hasRunId = node.properties.cell.params.some(
@@ -211,7 +222,11 @@ function RunWorkflowDialogContent({
       paramsPayload.push({ node_id: nodeId, name: 'run_id', value: runId });
     });
 
-    // Inject per-node FDO config (viz_kind, output_name, data_format) for fdo-writer nodes
+    // fdo-writer nodes carry their visualisation settings on
+    // node.properties.fdoConfig (edited via FdoNodeEditor), not in the
+    // regular params form. Forward them as extra params so the Argo template
+    // (fdo_writer_logic.j2) can bake naavre:vizKind/vizConfig into the
+    // RO-Crate entry for this output.
     Object.values(chart.nodes).forEach(node => {
       if (node.type !== 'fdo-writer') {
         return;
@@ -276,6 +291,8 @@ function RunWorkflowDialogContent({
 
         if (!isCron) {
           runWorkflowNotification(data.run_url, settings);
+          // Cron schedules produce recurring runs with no single runId to
+          // track here, so the VizPanel hookup only fires for one-off runs.
           onSubmitted?.(runId, data.run_url);
         }
       })

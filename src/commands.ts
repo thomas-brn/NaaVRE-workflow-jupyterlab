@@ -6,7 +6,11 @@ import { launcherIcon } from './icons';
 
 export namespace CommandIDs {
   export const createNew = 'create-vre-composer';
+  // Opens (or focuses) a VizPanelWidget for one run. Registered in index.ts
+  // since it needs the shell/tracker; invoked from the composer's Run button
+  // and from browsePastRuns below.
   export const openVizPanel = 'naavre:open-viz-panel';
+  // Opens (or focuses) the PastRunsWidget browser. Registered in index.ts.
   export const browsePastRuns = 'naavre:browse-past-runs';
 }
 
